@@ -73,30 +73,47 @@
   const gridBtn = el("button", { class: "chip mode", type: "button", "aria-pressed": "false" }, "Grid");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function setGrid(on, animate = true) {
-    // 切り替える前の位置を覚えておき、いまのカードがそのまま新しい位置へ広がるように動かす
     const cards = [...strip.children].filter((c) => !c.hidden);
     const before = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
+    // いま見ている作品（スライドなら左端、グリッドなら上の段の左）を覚えておき、切り替えたあとも見える場所に置く
+    const top = filters.getBoundingClientRect().bottom;
+    const anchor = cards.find((c) => {
+      const r = before.get(c);
+      return on ? r.left >= -4 : r.top >= top - 4;
+    }) || cards[0];
     document.body.classList.toggle("grid", on);
     gridBtn.setAttribute("aria-pressed", String(on));
     gridBtn.textContent = on ? "Slide" : "Grid";
     history.replaceState(null, "", on ? "#grid" : location.pathname + location.search);
-    strip.scrollTo({ left: 0, behavior: "instant" });
-    if (!animate || calm) return;
-    const ease = "cubic-bezier(.2, .7, .2, 1)";
-    for (const c of cards) {
-      const a = before.get(c), b = c.getBoundingClientRect();
-      const seen = a.right > 0 && a.left < innerWidth && a.bottom > 0 && a.top < innerHeight;
-      if (seen && b.width) {
-        const t = `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})`;
-        c.animate([{ transformOrigin: "0 0", transform: t }, { transformOrigin: "0 0", transform: "none" }],
-          { duration: 650, easing: ease });
-      } else {
-        c.animate([{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }],
-          { duration: 500, delay: 200, easing: ease, fill: "backwards" });
+    if (on) {
+      strip.scrollTo({ left: 0, behavior: "instant" });
+      const r = anchor && anchor.getBoundingClientRect();
+      if (r && (r.top < top || r.bottom > innerHeight)) {
+        const fh = filters.getBoundingClientRect().height;
+        scrollTo({ top: scrollY + r.top - fh - 12, behavior: "instant" });
       }
+    } else {
+      scrollTo({ top: 0, behavior: "instant" });
+      const pad = parseFloat(getComputedStyle(strip).paddingLeft);
+      if (anchor) strip.scrollTo({ left: anchor.offsetLeft - pad, behavior: "instant" });
     }
+    if (!animate || calm) return;
+    // 1 枚ずつ少しずらして、もとの位置から新しい位置へほわんと移す
+    const ease = "cubic-bezier(.3, 1.25, .5, 1)";
+    const after = cards.map((c) => [c, c.getBoundingClientRect()])
+      .filter(([, b]) => b.width && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth)
+      .sort(([, x], [, y]) => (x.top - y.top) || (x.left - y.left));
+    after.forEach(([c, b], i) => {
+      const a = before.get(c), delay = Math.min(i, 14) * 35;
+      const seen = a.right > 0 && a.left < innerWidth && a.bottom > 0 && a.top < innerHeight;
+      const from = seen
+        ? { transformOrigin: "0 0", opacity: 0.6, transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})` }
+        : { transformOrigin: "50% 50%", opacity: 0, transform: "scale(.9)" };
+      c.animate([from, { transformOrigin: from.transformOrigin, opacity: 1, transform: "none" }],
+        { duration: 700, delay, easing: ease, fill: "backwards" });
+    });
   }
-  gridBtn.addEventListener("click", () => setGrid(!isGrid()));
+  gridBtn.addEventListener("click", () => { setGrid(!isGrid()); pause(); });  // 切り替えた直後は自動で送らない
   filters.append(gridBtn);
   if (location.hash === "#grid") setGrid(true, false);
 
