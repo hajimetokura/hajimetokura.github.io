@@ -73,13 +73,11 @@
     }
   }, { passive: false });
 
-  // 数秒ごとに次の作品へ送る。触っている間・全画面の間は止め、手を離して少したつと再開する
+  // 数秒ごとに次の作品へ送る。触ったり動かしたりしたら止め、少したつと再開する。全画面の間も止める
   const AUTO_MS = 4000, RESUME_MS = 6000;
   let pausedUntil = 0;
   const pause = () => { pausedUntil = Date.now() + RESUME_MS; };
   ["pointerdown", "touchstart", "wheel", "keydown"].forEach((t) => strip.addEventListener(t, pause, { passive: true }));
-  strip.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") pausedUntil = Infinity; });
-  strip.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") pause(); });
   chips.forEach((b) => b.addEventListener("click", pause));
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     setInterval(() => {
