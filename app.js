@@ -74,19 +74,35 @@
   }, { passive: false });
 
   // 数秒ごとに次の作品へ送る。触ったり動かしたりしたら止め、少したつと再開する。全画面の間も止める
-  const AUTO_MS = 4000, RESUME_MS = 6000;
-  let pausedUntil = 0;
-  const pause = () => { pausedUntil = Date.now() + RESUME_MS; };
+  const AUTO_MS = 5000, RESUME_MS = 6000;  // 送る間隔、触ったあと再開するまで
+  const GLIDE_MS = 1400, BACK_MS = 2000;   // 1 枚送る時間、最後から先頭へ戻る時間
+  let pausedUntil = 0, glideId = 0;
+  const stopGlide = () => { if (glideId) { cancelAnimationFrame(glideId); glideId = 0; strip.style.scrollSnapType = ""; } };
+  const pause = () => { pausedUntil = Date.now() + RESUME_MS; stopGlide(); };
   ["pointerdown", "touchstart", "wheel", "keydown"].forEach((t) => strip.addEventListener(t, pause, { passive: true }));
   chips.forEach((b) => b.addEventListener("click", pause));
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);  // ゆっくり出てゆっくり止まる
+  function glide(to, ms) {
+    stopGlide();
+    const from = strip.scrollLeft, t0 = performance.now();
+    strip.style.scrollSnapType = "none";  // 動いている間は吸いつかせない
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / ms);
+      strip.scrollLeft = from + (to - from) * ease(t);
+      if (t < 1) glideId = requestAnimationFrame(step);
+      else { glideId = 0; strip.style.scrollSnapType = ""; }
+    };
+    glideId = requestAnimationFrame(step);
+  }
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     setInterval(() => {
-      if (Date.now() < pausedUntil || document.hidden || viewer.open) return;
+      if (Date.now() < pausedUntil || document.hidden || viewer.open || glideId) return;
       const cards = [...strip.children].filter((c) => !c.hidden);
       const pad = parseFloat(getComputedStyle(strip).paddingLeft);
       const next = cards.find((c) => c.offsetLeft - pad > strip.scrollLeft + 4);
       const atEnd = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4;
-      strip.scrollTo({ left: !next || atEnd ? 0 : next.offsetLeft - pad, behavior: "smooth" });
+      if (!next || atEnd) glide(0, BACK_MS);
+      else glide(Math.min(next.offsetLeft - pad, strip.scrollWidth - strip.clientWidth), GLIDE_MS);
     }, AUTO_MS);
   }
 
