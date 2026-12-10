@@ -18,7 +18,7 @@
 
   const works = WORKS.map((w) => {
     const m = META[w.id] || {};
-    return { ...w, ...m, title: m.title || pretty(w.file), tags: m.tags || [] };
+    return { ...w, ...m, title: m.title || pretty(w.file), tags: m.tags || [], team: m.by || "hajimetokura" };
   });
 
   // 名前とリンク
@@ -40,27 +40,35 @@
     const title = el("div", { class: "title" }, w.title, w.ja ? el("span", { class: "ja", text: w.ja }) : null);
     const meta = el("div", { class: "meta" },
       el("span", { class: "tag cat", text: CATS[w.category] }),
+      el("span", { class: "tag", text: w.team }),
       ...w.tags.map((t) => el("span", { class: "tag", text: t })),
       w.year ? el("span", { text: String(w.year) }) : null,
     );
     const btn = el("button", { type: "button", "aria-label": `${w.title} — open` }, img,
       w.images.length > 1 ? el("span", { class: "count", text: `1 / ${w.images.length}` }) : null);
     btn.addEventListener("click", () => open(w));
-    strip.append(el("li", { class: "card", "data-cat": w.category }, btn, el("div", { class: "info" }, title, meta)));
+    strip.append(el("li", { class: "card", "data-cat": w.category, "data-team": w.team }, btn, el("div", { class: "info" }, title, meta)));
   });
 
   // 絞り込み
   const filters = document.getElementById("filters");
   const chipRow = el("div", { class: "chips" });
   filters.append(chipRow);
-  const cats = ["all", ...Object.keys(CATS).filter((c) => works.some((w) => w.category === c))];
-  const chips = cats.map((c) => {
-    const n = c === "all" ? works.length : works.filter((w) => w.category === c).length;
-    const b = el("button", { class: "chip", type: "button", "aria-pressed": String(c === "all") },
-      c === "all" ? "All" : CATS[c], el("span", { class: "n", text: String(n) }));
+  // 種類（Architecture など）と、誰の作品か（VUILD / hajimetokura）で絞り込む
+  const keys = [
+    { key: "all", label: "All", hit: () => true },
+    ...Object.keys(CATS).filter((c) => works.some((w) => w.category === c))
+      .map((c) => ({ key: c, label: CATS[c], hit: (w) => w.category === c })),
+    ...["VUILD", "hajimetokura"].filter((t) => works.some((w) => w.team === t))
+      .map((t) => ({ key: t, label: t, hit: (w) => w.team === t, team: true })),
+  ];
+  const chips = keys.map((k) => {
+    const n = works.filter(k.hit).length;
+    const b = el("button", { class: k.team ? "chip team" : "chip", type: "button", "aria-pressed": String(k.key === "all") },
+      k.label, el("span", { class: "n", text: String(n) }));
     b.addEventListener("click", () => {
       chips.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      for (const card of strip.children) card.hidden = c !== "all" && card.dataset.cat !== c;
+      [...strip.children].forEach((card, i) => { card.hidden = !k.hit(works[i]); });
       strip.scrollTo({ left: 0 });
       if (isGrid()) scrollTo({ top: 0, behavior: "smooth" });
     });

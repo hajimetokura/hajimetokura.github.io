@@ -8,6 +8,11 @@
 //   by:    チームの名前（例: "VUILD"）。自分ひとりの作品なら書かない
 //   photo: 撮影者（例: "Hayato Kurobe"）
 window.META = {
+  // VUILD での作品。書いていない作品は hajimetokura として出す
+  "kumeseizai-hut": { by: "VUILD" },
+  "poly-pavillion": { by: "VUILD" },
+  "shiiba-sauna": { by: "VUILD" },
+  "kanna-gikakuzai": { by: "VUILD" },
   "sdim0003": { title: "Material Remix Stool", role: "New Cross Section / Material Remix", photo: "hajimetokura" },
   "soundzougan-obon": { role: "New Cross Section / Material Remix", photo: "hajimetokura", tags: ["Sound"] },
   "soundmilling-city": { tags: ["Sound", "CNC"] },

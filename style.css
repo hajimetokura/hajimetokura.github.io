@@ -46,6 +46,14 @@ button { font: inherit; color: inherit; }
 .chip[aria-pressed="true"] .n { color: #aaa; }
 .chip.mode { margin-left: 4px; }
 .chip.mode[aria-pressed="true"] { background: none; border-color: var(--ink); color: var(--ink); }
+/* 狭い画面では Grid ボタンもタグと同じ並びに入れ、少し詰めて 2 段に収める */
+@media (max-width: 600px) {
+  .filters { flex-wrap: wrap; gap: 6px 4px; }
+  .chips { display: contents; }
+  .chip { padding: 6px 8px; }
+  .chip .n { margin-left: 3px; }
+  .chip.mode { margin-left: auto; }
+}
 
 /* 横スクロールの作品 */
 .strip {
