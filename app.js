@@ -51,6 +51,8 @@
 
   // 絞り込み
   const filters = document.getElementById("filters");
+  const chipRow = el("div", { class: "chips" });
+  filters.append(chipRow);
   const cats = ["all", ...Object.keys(CATS).filter((c) => works.some((w) => w.category === c))];
   const chips = cats.map((c) => {
     const n = c === "all" ? works.length : works.filter((w) => w.category === c).length;
@@ -60,14 +62,29 @@
       chips.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
       for (const card of strip.children) card.hidden = c !== "all" && card.dataset.cat !== c;
       strip.scrollTo({ left: 0 });
+      if (isGrid()) scrollTo({ top: 0, behavior: "smooth" });
     });
-    filters.append(b);
+    chipRow.append(b);
     return b;
   });
 
+  // 全部を並べて見る（グリッド）との切り替え
+  const isGrid = () => document.body.classList.contains("grid");
+  const gridBtn = el("button", { class: "chip mode", type: "button", "aria-pressed": "false" }, "Grid");
+  function setGrid(on) {
+    document.body.classList.toggle("grid", on);
+    gridBtn.setAttribute("aria-pressed", String(on));
+    gridBtn.textContent = on ? "Slide" : "Grid";
+    history.replaceState(null, "", on ? "#grid" : location.pathname + location.search);
+    strip.scrollTo({ left: 0 });
+  }
+  gridBtn.addEventListener("click", () => setGrid(!isGrid()));
+  filters.append(gridBtn);
+  if (location.hash === "#grid") setGrid(true);
+
   // パソコンでは、ホイールの縦の動きで横に送る
   strip.addEventListener("wheel", (e) => {
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && strip.scrollWidth > strip.clientWidth) {
+    if (!isGrid() && Math.abs(e.deltaY) > Math.abs(e.deltaX) && strip.scrollWidth > strip.clientWidth) {
       strip.scrollLeft += e.deltaY;
       e.preventDefault();
     }
@@ -108,7 +125,7 @@
   }
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     setInterval(() => {
-      if (Date.now() < pausedUntil || document.hidden || viewer.open || glideId) return;
+      if (Date.now() < pausedUntil || document.hidden || viewer.open || glideId || isGrid()) return;
       const cards = [...strip.children].filter((c) => !c.hidden);
       const pad = parseFloat(getComputedStyle(strip).paddingLeft);
       const next = cards.find((c) => c.offsetLeft - pad > strip.scrollLeft + 4);
