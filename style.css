@@ -48,7 +48,7 @@ button { font: inherit; color: inherit; }
 /* 横スクロールの作品 */
 .strip {
   list-style: none; margin: 0; padding: 8px var(--pad) 20px;
-  display: flex; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain;
+  display: flex; gap: var(--pad); overflow-x: auto; overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory; scroll-padding: 0 var(--pad);
   scrollbar-width: thin;
 }

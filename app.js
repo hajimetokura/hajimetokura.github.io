@@ -34,7 +34,7 @@
     const first = w.images[0];
     const img = el("img", {
       class: "ph", src: `img/${first.src}-800.webp`, srcset: srcset(first.src),
-      sizes: "(max-width: 600px) 78vw, 450px", alt: w.title,
+      sizes: "(max-width: 600px) 100vw, 520px", alt: w.title,
       loading: i < 3 ? "eager" : "lazy", decoding: "async",
     });
     const title = el("div", { class: "title" }, w.title, w.ja ? el("span", { class: "ja", text: w.ja }) : null);
@@ -72,6 +72,18 @@
       e.preventDefault();
     }
   }, { passive: false });
+
+  // 画面の幅にぴったり何枚か収まるように、カードの幅を決める（端で切れたカードを出さない）
+  function fitCards() {
+    const cs = getComputedStyle(strip);
+    const pad = parseFloat(cs.paddingLeft), gap = parseFloat(cs.columnGap) || 0;
+    const avail = strip.clientWidth - pad * 2;
+    const maxW = Math.min(innerHeight * 0.62, 520);  // 1 枚の大きさの上限
+    const n = Math.max(1, Math.ceil((avail + gap) / (maxW + gap)));
+    document.documentElement.style.setProperty("--card-w", `${(avail - gap * (n - 1)) / n}px`);
+  }
+  fitCards();
+  addEventListener("resize", fitCards);
 
   // 数秒ごとに次の作品へ送る。触ったり動かしたりしたら止め、少したつと再開する。全画面の間も止める
   const AUTO_MS = 5000, RESUME_MS = 6000;  // 送る間隔、触ったあと再開するまで
