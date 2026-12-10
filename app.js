@@ -98,20 +98,17 @@
       if (anchor) strip.scrollTo({ left: anchor.offsetLeft - pad, behavior: "instant" });
     }
     if (!animate || calm) return;
-    // 1 枚ずつ少しずらして、もとの位置から新しい位置へほわんと移す
-    const ease = "cubic-bezier(.3, 1.25, .5, 1)";
-    const after = cards.map((c) => [c, c.getBoundingClientRect()])
+    // 画面に入っているカードに上から順に番号をふり、少しずつずらしてふわっと出す
+    cards.forEach((c) => c.style.removeProperty("--i"));
+    cards.map((c) => [c, c.getBoundingClientRect()])
       .filter(([, b]) => b.width && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth)
-      .sort(([, x], [, y]) => (x.top - y.top) || (x.left - y.left));
-    after.forEach(([c, b], i) => {
-      const a = before.get(c), delay = Math.min(i, 14) * 35;
-      const seen = a.right > 0 && a.left < innerWidth && a.bottom > 0 && a.top < innerHeight;
-      const from = seen
-        ? { transformOrigin: "0 0", opacity: 0.6, transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})` }
-        : { transformOrigin: "50% 50%", opacity: 0, transform: "scale(.9)" };
-      c.animate([from, { transformOrigin: from.transformOrigin, opacity: 1, transform: "none" }],
-        { duration: 700, delay, easing: ease, fill: "backwards" });
-    });
+      .sort(([, x], [, y]) => (x.top - y.top) || (x.left - y.left))
+      .forEach(([c], i) => c.style.setProperty("--i", Math.min(i, 24)));
+    strip.classList.remove("enter");
+    void strip.offsetWidth;
+    strip.classList.add("enter");
+    clearTimeout(setGrid.t);
+    setGrid.t = setTimeout(() => strip.classList.remove("enter"), 1600);
   }
   gridBtn.addEventListener("click", () => { setGrid(!isGrid()); pause(); });  // 切り替えた直後は自動で送らない
   filters.append(gridBtn);
