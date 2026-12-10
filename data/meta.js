@@ -14,11 +14,7 @@ window.META = {
   "shiiba-sauna": { by: "VUILD" },
   "kanna-gikakuzai": { by: "VUILD" },
   "sdim0003": { title: "Material Remix Stool", role: "New Cross Section / Material Remix", photo: "hajimetokura" },
-  "soundzougan-obon": { role: "New Cross Section / Material Remix", photo: "hajimetokura", tags: ["Sound"] },
-  "soundmilling-city": { tags: ["Sound", "CNC"] },
-  "soundmillingzzz": { tags: ["Sound", "CNC"] },
-  "bend-cnc-chair": { tags: ["CNC"] },
-  "simple-cnc-chair": { tags: ["CNC"] },
+  "soundzougan-obon": { role: "New Cross Section / Material Remix", photo: "hajimetokura" },
 };
 
 // 自己紹介とリンク
