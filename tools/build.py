@@ -21,7 +21,8 @@ import sys
 CATEGORIES = ["architecture", "furniture", "products", "art"]  # 並べる順
 EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".tif", ".tiff"}
 SIZES = [800, 1600]
-OG_SOURCE = "shiiba_sauna"  # 共有したときに出る写真（ファイル名、拡張子なし）
+OG_SOURCE = "light_object_A"  # 共有したときに出る写真（ファイル名、拡張子なし）
+OG_GRAVITY = "south"          # 横長に切るときに残す側（center / north / south）。作品が下寄りなので下を残す
 
 # 公開しない写真（ファイル名、拡張子なし）。依頼主のロゴが消せないものなど
 EXCLUDE: set[str] = set()
@@ -104,7 +105,7 @@ def main():
         made.add("logo.webp")
 
     if og_file:
-        magick(str(og_file), "-auto-orient", "-resize", "1200x630^", "-gravity", "center",
+        magick(str(og_file), "-auto-orient", "-resize", "1200x630^", "-gravity", OG_GRAVITY,
                "-extent", "1200x630", "-strip", "-quality", "82", str(IMG / "og.jpg"))
         made.add("og.jpg")
 
