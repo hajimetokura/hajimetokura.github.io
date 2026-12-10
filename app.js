@@ -71,23 +71,34 @@
   // 全部を並べて見る（グリッド）との切り替え
   const isGrid = () => document.body.classList.contains("grid");
   const gridBtn = el("button", { class: "chip mode", type: "button", "aria-pressed": "false" }, "Grid");
-  function setGrid(on) {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function setGrid(on, animate = true) {
+    // 切り替える前の位置を覚えておき、いまのカードがそのまま新しい位置へ広がるように動かす
+    const cards = [...strip.children].filter((c) => !c.hidden);
+    const before = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
     document.body.classList.toggle("grid", on);
     gridBtn.setAttribute("aria-pressed", String(on));
     gridBtn.textContent = on ? "Slide" : "Grid";
     history.replaceState(null, "", on ? "#grid" : location.pathname + location.search);
-    strip.scrollTo({ left: 0 });
-    // 見えているカードに順番をふって、少しずつずらして出す
-    [...strip.children].filter((c) => !c.hidden).forEach((c, i) => c.style.setProperty("--i", Math.min(i, 24)));
-    strip.classList.remove("enter");
-    void strip.offsetWidth;
-    strip.classList.add("enter");
-    clearTimeout(setGrid.t);
-    setGrid.t = setTimeout(() => strip.classList.remove("enter"), 1600);
+    strip.scrollTo({ left: 0, behavior: "instant" });
+    if (!animate || calm) return;
+    const ease = "cubic-bezier(.2, .7, .2, 1)";
+    for (const c of cards) {
+      const a = before.get(c), b = c.getBoundingClientRect();
+      const seen = a.right > 0 && a.left < innerWidth && a.bottom > 0 && a.top < innerHeight;
+      if (seen && b.width) {
+        const t = `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})`;
+        c.animate([{ transformOrigin: "0 0", transform: t }, { transformOrigin: "0 0", transform: "none" }],
+          { duration: 650, easing: ease });
+      } else {
+        c.animate([{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }],
+          { duration: 500, delay: 200, easing: ease, fill: "backwards" });
+      }
+    }
   }
   gridBtn.addEventListener("click", () => setGrid(!isGrid()));
   filters.append(gridBtn);
-  if (location.hash === "#grid") setGrid(true);
+  if (location.hash === "#grid") setGrid(true, false);
 
   // パソコンでは、ホイールの縦の動きで横に送る
   strip.addEventListener("wheel", (e) => {
