@@ -77,6 +77,13 @@
     gridBtn.textContent = on ? "Slide" : "Grid";
     history.replaceState(null, "", on ? "#grid" : location.pathname + location.search);
     strip.scrollTo({ left: 0 });
+    // 見えているカードに順番をふって、少しずつずらして出す
+    [...strip.children].filter((c) => !c.hidden).forEach((c, i) => c.style.setProperty("--i", Math.min(i, 24)));
+    strip.classList.remove("enter");
+    void strip.offsetWidth;
+    strip.classList.add("enter");
+    clearTimeout(setGrid.t);
+    setGrid.t = setTimeout(() => strip.classList.remove("enter"), 1600);
   }
   gridBtn.addEventListener("click", () => setGrid(!isGrid()));
   filters.append(gridBtn);
